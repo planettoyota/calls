@@ -175,6 +175,35 @@ table.t td.n,table.t th.n{text-align:right}
 @media (min-width:1100px){.wrap.dn:not(.two) .dlist{grid-template-columns:1fr 1fr}}
 .dc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
 .dc.prob{border-left:4px solid var(--bad)}
+/* call quality (3 Dec 2026) */
+.qs-chip{font-variant-numeric:tabular-nums}
+.qbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.qparts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.qparts span{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--soft)}
+.qparts span b{font-variant-numeric:tabular-nums}
+.qmiss{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--bad)}
+.rv{margin-top:8px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.rv .stars{display:flex;gap:6px;margin:6px 0 8px}
+.rv .stars label{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:700}
+.rv .stars input{position:absolute;opacity:0;pointer-events:none}
+.rv .stars input:checked+span{color:#fff}
+.rv .stars label:has(input:checked){background:var(--ink, #1f2937);color:#fff;border-color:transparent}
+.rv .areas{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.rv .areas label{font-size:13px;border:1px solid var(--line);border-radius:18px;padding:5px 10px;background:var(--card);cursor:pointer}
+.rv .areas label:has(input:checked){background:var(--badbg);color:var(--bad);border-color:transparent}
+.rv .areas input{margin:0 5px 0 0;vertical-align:-2px}
+.rv textarea{width:100%;min-height:56px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;box-sizing:border-box}
+.rvdone{margin-top:8px;font-size:14px}
+.rvdone .chip{margin:2px 4px 2px 0}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.sc h4{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px}
+.sc .big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc .gap{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;margin:6px 0}
+.sc .gap .bar{grid-column:1 / -1;height:6px;border-radius:4px;background:var(--soft);overflow:hidden;margin-bottom:6px}
+.sc .gap .bar i{display:block;height:100%;background:var(--bad)}
+.sc .wk{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:4px 0 8px}
+.sc .wk b{color:var(--txt, inherit);font-variant-numeric:tabular-nums}
+.sc ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 .dc header{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .dc header b{font-size:15px}
 .dc .w{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
@@ -217,7 +246,7 @@ ul.txt{margin:8px 0 0;padding-left:18px;font-size:13px}ul.txt li{margin-bottom:6
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
 const PORTAL = 'https://planettoyota.github.io/main/';
-const APP_VERSION = '3 Dec 2026 (3)';
+const APP_VERSION = '3 Dec 2026 (4)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -448,7 +477,7 @@ function doneHtml(){
     <div class="kpis">${kp('Calls made', S.calls, S.cust + ' customers')}${kp('Spoke to customer', S.spoke, S.notr + ' not reached / call back')}${kp('Day 1 rating', S.d1, 'delivery, out of 5')}${kp('Day 3 rating', S.d3, 'out of 5')}${kp('Day 30 rating', S.d30, 'out of 5')}
       ${kp('Problems told', S.prob, S.low + ' rated 1–2')}${kp('Complaints logged', S.comps, openC + ' open now (all dates)')}${kp('Leads made', S.leads, 'EW, accessories, T-Gloss…')}</div>
     <div class="dl"><button class="btn sm" data-dact="xreview">⬇ Excel for review</button><button class="btn sm" data-dact="xcall">⬇ Calling list (Excel)</button></div>
-    <div class="seg" style="margin-top:14px">${[['list', 'Customers called · ' + L.length], ['sum', 'Feedback summary'], ['comp', 'Complaints · ' + DR.complaints.filter(m => m.inRange).length]].map(([k, t]) => `<button class="${DN.view === k ? 'on' : ''}" data-dview="${k}">${t}</button>`).join('')}</div>`;
+    <div class="seg" style="margin-top:14px">${[['list', 'Customers called · ' + L.length], ['sum', 'Feedback summary'], ['comp', 'Complaints · ' + DR.complaints.filter(m => m.inRange).length], ['score', 'Caller scores']].map(([k, t]) => `<button class="${DN.view === k ? 'on' : ''}" data-dview="${k}">${t}</button>`).join('')}</div>`;
   const filt = `<div class="lfilter"><select id="dnType"><option value="">All call types</option>${types.map(t => `<option value="${t}"${DN.type === t ? ' selected' : ''}>${esc(TYPE_NAME(t))}</option>`).join('')}</select>
     <select id="dnOut"><option value="">Every result</option>${outs.map(o => `<option${DN.out === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>
     ${bys.length > 1 ? `<select id="dnBy"><option value="">Every caller</option>${bys.map(o => `<option${DN.by === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}
@@ -458,6 +487,7 @@ function doneHtml(){
   if (DN.view === 'list') h += filt + (L.length ? '<div class="dlist">' + L.map(doneCard).join('') + '</div>' : `<div class="empty">${all.length ? 'No call matches these filters.' : 'No call was made on these dates.'}</div>`);
   if (DN.view === 'sum') h += filt.replace(/<input type="search"[^>]*>/, '') + sumHtml(L);
   if (DN.view === 'comp') h += compRepHtml();
+  if (DN.view === 'score') h += filt.replace(/<input type="search"[^>]*>/, '') + scoreHtml(L);
   return h;
 }
 function doneCard(c){
@@ -466,12 +496,84 @@ function doneCard(c){
   return `<article class="dc${problem(c) ? ' prob' : ''}"><header><div><b>${esc(c.Customer)}</b> <span class="hint">${esc([c.Variant || c.Model, c.RegNo].filter(Boolean).join(' · '))}</span></div><span class="hint">${esc(DN.from === DN.to ? dTime(c.At) : fdt(c.At))}</span></header>
     <div class="w"><span class="chip blue">${esc(TYPE_NAME(TYPE_OF(c.Kind)))}</span><span class="chip ${REACHED(c.Outcome) ? 'ok' : 'warn'}">${esc(c.Outcome)}${c.NextDue ? ' · call ' + esc(fd(c.NextDue)) : ''}</span>
       ${r ? `<span class="chip ${r <= 2 ? 'bad' : r >= 4 ? 'ok' : 'warn'}">Rating ${r}/5</span>` : ''}${c.flags.length ? `<span class="chip bad">${c.flags.length} problem${c.flags.length > 1 ? 's' : ''}</span>` : ''}
-      ${c.comps.length ? `<span class="chip bad">Complaint ${esc(c.comps.join(', '))}</span>` : ''}${c.leads.map(l => `<span class="chip">${esc(l.item)}: ${esc(l.result)}</span>`).join('')}
+      ${qChip(c)}${c.comps.length ? `<span class="chip bad">Complaint ${esc(c.comps.join(', '))}</span>` : ''}${c.leads.map(l => `<span class="chip">${esc(l.item)}: ${esc(l.result)}</span>`).join('')}
       <span class="hint">by ${esc(c.By)}${c.SE ? ' · SO ' + esc(c.SE) : ''}${c.Attended && c.Attended !== c.SE ? ' · attended by ' + esc(c.Attended) : ''}</span></div>
     ${c.Remarks ? `<p class="rem">“${esc(c.Remarks)}”</p>` : '<p class="hint" style="margin:8px 0 0">No remarks written.</p>'}
     ${keys.length ? `<details${fl.size ? ' open' : ''}><summary>Customer's answers (${keys.length})</summary><table class="qa">${keys.map(k => `<tr class="${fl.has(k) ? 'bad' : ''}"><th>${esc(k)}</th><td>${esc(c.answers[k])}</td></tr>`).join('')}</table></details>` : ''}
+    ${qBox(c)}
     <div class="acts"><a class="btn sm" href="tel:${esc(c.Mobile)}">Call ${esc(c.Mobile)}</a><a class="btn sm" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm" data-dopen="${esc(c.DealID)}">Open customer</button></div></article>`;
 }
+
+/* ---------- Call quality (3 Dec 2026): score per call from what the caller entered, the owner's / SM's review, caller scorecards ---------- */
+const qCls = n => n == null ? '' : n >= 80 ? 'ok' : n >= 60 ? 'warn' : 'bad';
+const qChip = c => c.q && c.q.score != null ? `<span class="chip qs-chip ${qCls(c.q.score)}" title="Call quality, from what was entered">Score ${c.q.score}</span>` : '';
+const MISS_NAME = {time: 'Called late', qs: 'Questions not asked', follow: 'Follow-through missed', remarks: 'Remarks missing / too short', retry: 'Not tried again on time'};
+function revForm(c){
+  const r = c.review || {}, A = DR.reviewAreas || [];
+  return `<div class="rv" data-rv="${esc(c.CallID)}"><b>Your review</b>
+    <div class="stars">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="rvs-${esc(c.CallID)}" value="${n}"${Number(r.score) === n ? ' checked' : ''}><span>${n}</span></label>`).join('')}<span class="hint" style="align-self:center">1 poor · 5 excellent</span></div>
+    <div class="hint">Areas to improve</div>
+    <div class="areas">${A.map(a => `<label><input type="checkbox" value="${esc(a)}"${(r.areas || []).includes(a) ? ' checked' : ''}>${esc(a)}</label>`).join('')}</div>
+    <textarea placeholder="Remark for the caller (what was good, what to do better)">${esc(r.remark || '')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm primary" data-dact="rvsave" data-id="${esc(c.CallID)}">Save review</button>${c.review ? `<button class="btn sm" data-dact="rvclear" data-id="${esc(c.CallID)}">Remove review</button>` : ''}</div></div>`;
+}
+function revShow(c){
+  const r = c.review; if (!r) return '';
+  return `<div class="rvdone"><b>Review by ${esc(r.by)}</b> <span class="hint">${esc(fdt(r.at))}</span><br>
+    ${r.score ? `<span class="chip ${r.score >= 4 ? 'ok' : r.score >= 3 ? 'warn' : 'bad'}">${r.score}/5</span>` : ''}${(r.areas || []).map(a => `<span class="chip bad">${esc(a)}</span>`).join('')}
+    ${r.remark ? `<p class="rem" style="margin:6px 0 0">“${esc(r.remark)}”</p>` : ''}</div>`;
+}
+function qBox(c){
+  const q = c.q; if (!q || q.score == null) return DR.canReview ? `<details class="qbox"><summary>Review this call</summary>${revForm(c)}</details>` : '';
+  const head = `Call quality <b>${q.score}/100</b>${q.miss.length ? ' · ' + q.miss.length + ' to improve' : ''}${c.review ? ' · reviewed' + (c.review.score ? ' ' + c.review.score + '/5' : '') : ''}`;
+  return `<details class="qbox"${c.review && !DR.canReview ? ' open' : ''}><summary>${head}</summary>
+    <div class="qparts">${q.parts.map(p => `<span>${esc(p.name)} <b>${p.got}/${p.max}</b></span>`).join('')}</div>
+    ${q.miss.length ? `<ul class="qmiss">${q.miss.map(m => `<li>${esc(m.t)}</li>`).join('')}</ul>` : '<p class="hint" style="margin:4px 0 0">Nothing missed.</p>'}
+    ${DR.canReview ? revForm(c) : revShow(c)}</details>`;
+}
+const weekOf = d => { const x = new Date(String(d).slice(0, 10) + 'T00:00:00Z'), dow = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - dow); return x.toISOString().slice(0, 10); };
+function scoreCard(name, X){
+  const S = X.filter(c => c.q && c.q.score != null), avg = S.length ? Math.round(S.reduce((a, c) => a + c.q.score, 0) / S.length) : null;
+  const R = X.filter(c => c.review), RS = R.filter(c => c.review.score), ravg = RS.length ? (RS.reduce((a, c) => a + Number(c.review.score), 0) / RS.length).toFixed(1) : null;
+  // weakest areas from the scores: share of the calls where that part applied and was missed
+  const gaps = Object.keys(MISS_NAME).map(k => { const ap = S.filter(c => c.q.parts.some(p => p.k === k)), m = ap.filter(c => c.q.miss.some(x => x.k === k)); return {k, n: m.length, of: ap.length}; }).filter(g => g.n);
+  gaps.sort((a, b) => b.n / b.of - a.n / a.of);
+  const ewOf = S.filter(c => /^D(3|30)$/.test(c.Kind) && c.q.parts.some(p => p.k === 'follow') && (c.q.miss.some(m => /Extended warranty/.test(m.t)) || String(c.answers.Pitch || '').includes('Extended warranty:')));
+  const ewMiss = ewOf.filter(c => c.q.miss.some(m => /Extended warranty not offered/.test(m.t))).length;
+  const areaN = {}; R.forEach(c => (c.review.areas || []).forEach(a => areaN[a] = (areaN[a] || 0) + 1));
+  const wk = {}; S.forEach(c => { const w = weekOf(c.At); (wk[w] = wk[w] || []).push(c.q.score); });
+  const weeks = Object.keys(wk).sort();
+  const rem = R.filter(c => c.review.remark).sort((a, b) => a.review.at < b.review.at ? 1 : -1).slice(0, 3);
+  return `<div class="sc"><h4><span>${esc(name)}</span><span class="big" style="color:var(--${qCls(avg) || 'mut'})">${avg == null ? '–' : avg}</span></h4>
+    <div class="hint">${X.length} calls · ${S.length} scored · average call quality out of 100${ravg ? ` · your reviews ${R.length} (avg ${ravg}/5)` : R.length ? ` · ${R.length} reviewed` : ''}</div>
+    ${weeks.length > 1 ? `<div class="wk">By week: ${weeks.map(w => `<span>${esc(fd(w))} <b>${Math.round(wk[w].reduce((a, b) => a + b, 0) / wk[w].length)}</b></span>`).join('')}</div>` : ''}
+    ${gaps.length ? `<div class="hint" style="margin-top:8px">Where calls lose marks</div><div class="gap">${gaps.slice(0, 4).map(g => `<span>${esc(MISS_NAME[g.k])}</span><b>${g.n} of ${g.of} calls</b><div class="bar"><i style="width:${Math.round(g.n * 100 / g.of)}%"></i></div>`).join('')}</div>` : '<p class="hint">No marks lost on these dates.</p>'}
+    ${ewOf.length ? `<div class="hint">Extended warranty offered when due: <b>${ewOf.length - ewMiss} of ${ewOf.length}</b> calls</div>` : ''}
+    ${Object.keys(areaN).length ? `<div class="hint" style="margin-top:8px">Areas to improve (your reviews)</div><div>${Object.entries(areaN).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<span class="chip bad" style="margin:2px 4px 2px 0">${esc(a)} · ${n}</span>`).join('')}</div>` : ''}
+    ${rem.length ? `<div class="hint" style="margin-top:8px">Latest remarks</div><ul>${rem.map(c => `<li>“${esc(c.review.remark)}” <span class="hint">${esc(c.Customer)}, ${esc(fd(String(c.At).slice(0, 10)))}</span></li>`).join('')}</ul>` : ''}
+    <button class="btn sm" style="margin-top:10px" data-dact="seecalls" data-by="${esc(name)}">See ${esc(name)}'s calls</button></div>`;
+}
+function scoreHtml(L){
+  if (!L.length) return '<div class="empty">No calls on these dates.</div>';
+  const by = {}; L.forEach(c => (by[c.By] = by[c.By] || []).push(c));
+  const names = Object.keys(by).sort();
+  const row = n => { const X = by[n], S = X.filter(c => c.q && c.q.score != null), R = X.filter(c => c.review && c.review.score);
+    const a = S.length ? Math.round(S.reduce((s, c) => s + c.q.score, 0) / S.length) : null;
+    return `<tr><td>${esc(n)}</td><td class="n">${X.length}</td><td class="n"><span class="chip ${qCls(a)}">${a == null ? '–' : a}</span></td><td class="n">${X.filter(c => c.review).length}</td><td class="n">${R.length ? (R.reduce((s, c) => s + Number(c.review.score), 0) / R.length).toFixed(1) : '–'}</td></tr>`; };
+  return `<p class="hint" style="margin:10px 0">Score out of 100 for each call, from what the caller entered: called on time (30), questions asked (20), follow-through (30: a complaint logged for a problem, and every item not taken offered on the Day 3 / Day 30 call), remarks written (20). A call not answered is scored on time, trying again on the call-back date (50) and remarks. Calls are not recorded, so open a call and add your own review for how it sounded.</p>
+    ${names.length > 1 ? `<div class="tw"><table class="t"><tr><th>Caller</th><th class="n">Calls</th><th class="n">Avg score</th><th class="n">Reviewed</th><th class="n">Your avg /5</th></tr>${names.map(row).join('')}</table></div>` : ''}
+    <div style="margin-top:12px">${names.map(n => scoreCard(n, by[n])).join('')}</div>`;
+}
+async function saveReview(id, clear){
+  const box = document.querySelector(`[data-rv="${CSS.escape(id)}"]`); if (!box) return;
+  const score = clear ? '' : ((box.querySelector('input[type=radio]:checked') || {}).value || '');
+  const areas = clear ? [] : [...box.querySelectorAll('.areas input:checked')].map(i => i.value), remark = clear ? '' : box.querySelector('textarea').value.trim();
+  if (!clear && !score && !areas.length && !remark) return toast('Give a score, an area or a remark');
+  const r = await jsonp('ccReview', {callId: id, score, areas, remark});
+  const c = DR.calls.find(x => x.CallID === id); if (c) c.review = r.review;
+  render(); toast(clear ? 'Review removed' : 'Review saved');
+}
+
 function bars(rows, total, t, q, X){
   const bad = new Set((X || []).filter(c => c.flags.includes(q)).map(c => String(c.answers[q])));
   return `<table class="t dist">${rows.map(([a, n]) => { const pc = total ? Math.round(n * 100 / total) : 0;
@@ -549,9 +651,10 @@ async function xBook(sheets, file){
   } catch (err) { save(new Blob([xmlBook(sheets)], {type: 'application/vnd.ms-excel'}), file.replace(/\.xlsx$/, '.xls')); }
   toast('Excel file downloaded');
 }
-const CALL_HEAD = ['Date', 'Time', 'Caller', 'Call type', 'Result', 'Call back on', 'Customer', 'Mobile', 'Model', 'Variant', 'Reg. no.', 'File no.', 'Delivered on', 'Salesperson', 'Team Leader', 'Rating', 'Attended by', 'Problems told', 'Complaint no.', 'Leads made', 'Remarks'];
+const CALL_HEAD = ['Date', 'Time', 'Caller', 'Call type', 'Result', 'Call back on', 'Customer', 'Mobile', 'Model', 'Variant', 'Reg. no.', 'File no.', 'Delivered on', 'Salesperson', 'Team Leader', 'Rating', 'Attended by', 'Problems told', 'Complaint no.', 'Leads made', 'Remarks', 'Call quality /100', 'Marks lost for', 'Review /5', 'Areas to improve', 'Review remark', 'Reviewed by'];
 const callRow = c => [String(c.At).slice(0, 10), dTime(c.At), c.By, TYPE_NAME(TYPE_OF(c.Kind)), c.Outcome, c.NextDue || '', c.Customer, c.Mobile, c.Model, c.Variant, c.RegNo, c.DealID, c.Delivered, c.SE, c.TL,
-  Number(c.Rating) || '', c.Attended || '', c.flags.map(k => k + ': ' + (c.answers[k] == null ? c.Rating : c.answers[k])).join('; '), c.comps.join(', '), c.leads.map(l => l.item + (l.detail ? ' (' + l.detail + ')' : '') + ': ' + l.result).join('; '), c.Remarks || ''];
+  Number(c.Rating) || '', c.Attended || '', c.flags.map(k => k + ': ' + (c.answers[k] == null ? c.Rating : c.answers[k])).join('; '), c.comps.join(', '), c.leads.map(l => l.item + (l.detail ? ' (' + l.detail + ')' : '') + ': ' + l.result).join('; '), c.Remarks || '',
+  c.q && c.q.score != null ? c.q.score : '', c.q ? c.q.miss.map(m => m.t).join('; ') : '', c.review && c.review.score || '', c.review ? (c.review.areas || []).join('; ') : '', c.review ? c.review.remark || '' : '', c.review ? c.review.by || '' : ''];
 function xReview(){
   const L = doneCalls(), S = doneStats(L), rng = DN.from === DN.to ? DN.from : DN.from + ' to ' + DN.to, sheets = [];
   const sum = [['Dates', rng], ['Filters', [DN.type && TYPE_NAME(DN.type), DN.out, DN.by, DN.prob && 'only problems', DN.q && 'search: ' + DN.q].filter(Boolean).join(', ') || 'none'], ['Calls made', S.calls], ['Customers called', S.cust], ['Spoke to customer', S.spoke], ['Not reached / call back', S.notr],
@@ -575,6 +678,12 @@ function xReview(){
   const by = (f, X) => { const o = {}; X.forEach(c => { const k = f(c); if (k) (o[k] = o[k] || []).push(c); }); return Object.keys(o).sort().map(k => { const Y = o[k]; return [k, Y.length, Y.filter(c => REACHED(c.Outcome)).length, Y.filter(c => !REACHED(c.Outcome)).length, avgOf(Y), Y.filter(problem).length, Y.reduce((a, c) => a + c.comps.length, 0), Y.reduce((a, c) => a + c.leads.length, 0)]; }); };
   const bh = w => [w, 'Calls', 'Spoke', 'Not reached', 'Avg rating', 'Problems', 'Complaints', 'Leads'];
   sheets.push(xSheet('By caller', bh('Caller'), by(c => c.By, L)));
+  { const B = {}; L.forEach(c => (B[c.By] = B[c.By] || []).push(c));
+    sheets.push(xSheet('Caller scorecard', ['Caller', 'Calls', 'Scored', 'Avg call quality /100'].concat(Object.values(MISS_NAME).map(n => n + ' (calls)'), ['Reviewed', 'Your avg /5', 'Areas to improve (your reviews)']),
+      Object.keys(B).sort().map(n => { const X = B[n], S = X.filter(c => c.q && c.q.score != null), R = X.filter(c => c.review), RS = R.filter(c => c.review.score), an = {};
+        R.forEach(c => (c.review.areas || []).forEach(a => an[a] = (an[a] || 0) + 1));
+        return [n, X.length, S.length, S.length ? Math.round(S.reduce((s, c) => s + c.q.score, 0) / S.length) : ''].concat(Object.keys(MISS_NAME).map(k => { const ap = S.filter(c => c.q.parts.some(p => p.k === k)); return ap.length ? ap.filter(c => c.q.miss.some(m => m.k === k)).length + ' of ' + ap.length : ''; }),
+          [R.length, RS.length ? Math.round(RS.reduce((s, c) => s + Number(c.review.score), 0) * 10 / RS.length) / 10 : '', Object.entries(an).sort((a, b) => b[1] - a[1]).map(([a, k]) => a + ' (' + k + ')').join('; ')]); }))); }
   sheets.push(xSheet('By salesperson', bh('Salesperson'), by(c => /^D/.test(c.Kind) ? c.SE : '', L)));
   const CH = ['Complaint no.', 'Logged on', 'Logged by', 'Customer', 'Mobile', 'Vehicle', 'Reg. no.', 'Salesperson', 'Category', 'Urgency', 'Complaint', 'With', 'Status', 'Due by', 'Escalated', 'Action taken', 'Resolved by', 'Resolved on', 'Closed by', 'Closed on', 'Logged on these dates'];
   sheets.push(xSheet('Complaints', CH, DR.complaints.map(m => [m.CompID, m.LoggedAt, m.LoggedBy, m.Customer, m.Mobile, m.Variant || m.Model, m.RegNo, m.SE, m.Category, m.Urgency, m.Text, m.Handler, m.Status, m.DueAt, m.Escalated === '1' ? 'Yes' : '', m.Resolution, m.ResolvedBy, m.ResolvedAt, m.ClosedBy, m.ClosedAt, m.inRange ? 'Yes' : 'No (still open)'])));
@@ -842,6 +951,8 @@ $('list').onclick = e => {
       if (k === 'range') { const f = $('dnFrom').value, t = $('dnTo').value; if (!f || !t) return toast('Choose both dates'); DN.from = f <= t ? f : t; DN.to = f <= t ? t : f; DN.ans = null; run(async () => { await doneLoad(); render(); }); }
       if (k === 'clrans') { DN.ans = null; render(); }
       if (k === 'xreview') xReview();
+      if (k === 'rvsave' || k === 'rvclear') run(() => saveReview(da.dataset.id, k === 'rvclear'));
+      if (k === 'seecalls') { DN.by = da.dataset.by; DN.view = 'list'; render(); window.scrollTo(0, 0); }
       if (k === 'xcall') xCalling();
       return; }
   }
