@@ -139,6 +139,26 @@ table.t td.n,table.t th.n{text-align:right}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--graphite);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;max-width:90vw;box-shadow:var(--shadow)}
 #busy{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--red),transparent);background-size:50% 100%;animation:bz 1s linear infinite;z-index:60}
 @keyframes bz{from{background-position:-50% 0}to{background-position:150% 0}}
+/* Talk track: the call script shown at the top while calling (3 Dec 2026) */
+.talk{margin:14px 0 4px;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.talk .th{padding:14px 16px 12px;color:#F4F5F7;background:radial-gradient(120% 120% at 100% 0,rgba(235,10,30,.28),rgba(235,10,30,0) 55%),linear-gradient(160deg,var(--graphite-2),var(--graphite))}
+.talk .th small{display:block;font-size:11px;letter-spacing:.02em;opacity:.7;margin-bottom:2px}
+.talk .th b{display:block;font-size:17px;font-weight:700;line-height:1.3}
+.talk .th span{display:block;font-size:13px;opacity:.82;margin-top:3px}
+.talk ol{list-style:none;margin:0;padding:6px 0 4px}
+.talk li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+.talk li:first-child{border-top:0}
+.talk li>i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink);margin-top:1px}
+.talk li h6{margin:0 0 3px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.01em}
+.talk li p{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}
+.talk li p+p{margin-top:6px}
+.talk li q{quotes:none;display:block;font-size:15.5px;line-height:1.6;color:var(--ink)}
+.talk li em{font-style:normal;font-weight:700}
+.talk li.win{background:linear-gradient(90deg,rgba(201,162,39,.12),rgba(201,162,39,0) 70%)}
+.talk li.win>i{background:#C9A227;color:#1A1A1A}
+.talk li.care>i{background:var(--red);color:#fff}
+.talk .tf{padding:10px 16px 14px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}
+.talk .tip{display:block;margin-top:4px;font-size:12.5px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){#busy{animation:none;background:var(--red)}}
 #gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
 #gate b{font-size:19px}#gate p{color:var(--mut);max-width:320px;margin:8px 0 20px}
@@ -197,7 +217,7 @@ ul.txt{margin:8px 0 0;padding-left:18px;font-size:13px}ul.txt li{margin-bottom:6
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
 const PORTAL = 'https://planettoyota.github.io/main/';
-const APP_VERSION = '29 Nov 2026 (4)';
+const APP_VERSION = '3 Dec 2026 (3)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -248,6 +268,14 @@ const leadStale = l => !l.ClosedAt && (days(String(l.LastAt || l.CreatedAt).slic
 const leadDue = l => !l.ClosedAt && (!l.NextAt || l.NextAt <= today());
 const myLeads = () => pool('leads').filter(l => isSA() ? l.Owner === 'SERVICE' && l.Advisor === U.sa : U.role === 'PSF' ? ['PSF', 'SERVICE'].includes(l.Owner) : true);
 const inr = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+// Extended warranty on the call (3 Dec 2026): days counted from the CTDMS delivery note date or the delivery date,
+// whichever is earlier, and the price of the customer's own variant (by suffix code, on the delivery date).
+function ewBox(c){
+  const from = c.EwFrom || c.Delivered, used = from ? Math.max(0, days(from, today())) : null, left = c.EwTill ? Math.max(0, days(today(), c.EwTill)) : null;
+  const when = left != null ? `<div style="margin:0 0 6px"><b>${left} day${left === 1 ? '' : 's'} pending</b> to buy the extended warranty</div>` : '';
+  const pr = ewText(c);
+  return `<div class="script" style="border-left-color:var(--blue);margin-bottom:8px">${when}${pr ? (c.EwPrice.exact || c.EwPrice.variant ? `Price for ${esc(c.Model)} ${esc(c.EwPrice.variant || '')}: <b>${esc(pr)}</b>` : `<b>${esc(pr)}</b><div class="hint">This variant is not found in the QMS price list, so the range for the model is shown. Check the variant in QMS.</div>`) : '<span class="hint">EW price for this variant is not in the QMS price list.</span>'}</div>`;
+}
 const ewText = c => !c.EwPrice || !c.EwPrice.prices || !c.EwPrice.prices.length ? '' : c.EwPrice.prices.map(p => p.label + ': ' + (p.price ? inr(p.price) : p.min === p.max ? inr(p.min) : inr(p.min) + '–' + inr(p.max))).join(' · ') + (c.EwPrice.variant ? '' : ' (all variants)');
 const advOf = h => (DB.advisors || []).find(a => 'Service: ' + a.name === h);
 const canResolve = c => c.Status === 'Open' && (U.role === 'OWNER' || (U.role === 'SM' && c.Handler === 'Sales Manager') || (U.role === 'SA' && c.Handler === 'Service: ' + U.sa) || (U.role === 'PSF' && /^Service: /.test(c.Handler) && !U.saLogins));
@@ -624,12 +652,35 @@ function pitchHtml(c, offer){
     const left = i === 'Extended warranty' && c.EwTill ? Math.max(0, days(today(), c.EwTill)) : null;
     const svc = i === 'T-Gloss' || i === 'T-Smile', ph = {'Extended warranty': 'Which plan (2 or 3 years), any question', 'Accessories': 'Which accessories, budget', 'T-Gloss': 'When the car can come', 'T-Smile': 'When the car can come'}[i];
     return `<div class="pitch"><h5><span>${esc(i)}</span>${left != null ? `<span class="chip ${left <= 10 ? 'bad' : 'warn'}">${left} days left to buy</span>` : ''}</h5>
-      ${i === 'Extended warranty' && ewText(c) ? `<div class="script" style="border-left-color:var(--blue);margin-bottom:8px">Price for ${esc(c.EwPrice.variant || c.Model)}: <b>${esc(ewText(c))}</b></div>` : ''}
+      ${i === 'Extended warranty' ? ewBox(c) : ''}
       ${lines.length ? `<ul>${lines.map(x => `<li>${fillLine(x.Question, c)}</li>`).join('')}</ul>` : ''}
       ${(() => { const hi = lines.some(x => HI(x.Question)); return `<label class="f">${hi ? 'ग्राहक का जवाब' : 'Customer\'s answer'}<select id="pfPitch${n}"><option value="">${hi ? 'चुनें' : 'Choose'}</option>${[['Interested', 'रुचि है'], ['Not now', 'अभी नहीं'], ['Not interested', 'रुचि नहीं']].map(([val, lab]) => `<option value="${val}">${hi ? lab : val}</option>`).join('')}</select></label>`; })()}
       <div class="hide" id="pfMore${n}"><label class="f">What exactly does the customer want?<input id="pfDet${n}" type="text" placeholder="${esc(ph)}"></label>
       ${svc ? `<label class="f">Service advisor who will do it${sel('pfAdv' + n, (DB.advisors || []).map(a => a.name), 'Choose')}</label><p class="hint">This goes to the advisor after the sale, as a lead. You get the credit when it is done.</p>` : `<p class="hint">This lead is yours to follow up and convert. It shows in Leads, due today.</p>`}</div></div>`; }).join('') +
     `<p class="hint" style="margin-bottom:12px">Every "Interested" makes a lead in your name. When it is sold, the sale is counted to you.</p>`;
+}
+/* ---------- Talk track for the day 3 call: the script on screen while the PSF desk is on the call (3 Dec 2026) ---------- */
+function talk(head, steps, foot){
+  return `<section class="talk" aria-label="Call script"><div class="th"><small>${head.kicker}</small><b>${head.title}</b>${head.sub ? `<span>${head.sub}</span>` : ''}</div>
+    <ol>${steps.map((x, i) => `<li class="${x.c || ''}"><i>${i + 1}</i><div><h6>${x.h}</h6>${x.say.map(t => `<q>${t}</q>`).join('')}${x.tip ? `<span class="tip">${x.tip}</span>` : ''}</div></li>`).join('')}</ol>
+    ${foot ? `<div class="tf">${foot}</div>` : ''}</section>`;
+}
+function d3Talk(c, offer){
+  const nm = `<em>${esc(c.Customer)} जी</em>`, car = `<em>Toyota ${esc(c.Model || '')}</em>`, me = esc(String(U.name || '').split(' ')[0]);
+  const s1 = (c.items || []).find(y => y.kind === 'S1'), ewOn = offer.includes('Extended warranty'), left = c.EwTill ? Math.max(0, days(today(), c.EwTill)) : null;
+  const svc = s1 && s1.st === 'booked' ? `आपकी पहली फ्री सर्विस <em>${esc(fd(s1.due))}</em> को बुक है${s1.book && s1.book.Advisor ? ' — ' + esc(s1.book.Advisor) + ' जी आपकी गाड़ी देखेंगे' : ''}। बस याद दिलाने के लिए फ़ोन किया है।`
+    : `आपकी गाड़ी की <em>पहली फ्री सर्विस</em>${s1 && s1.due ? ' लगभग <em>' + esc(fd(s1.due)) + '</em> तक' : ''} होनी है। क्या मैं अभी आपकी सुविधा के दिन और समय पर बुक कर दूँ? हमारे यहाँ <em>पिक-अप और ड्रॉप</em> की सुविधा भी है।`;
+  const steps = [
+    {h: 'स्वागत और बधाई', say: [`नमस्ते ${nm}, मैं ${me}, Planet Toyota नारनौल से। आपकी नई ${car} की बहुत-बहुत बधाई! क्या दो मिनट बात हो सकती है?`], tip: 'व्यस्त हों तो समय पूछकर “Call back” चुनें।'},
+    {h: 'गाड़ी का अनुभव', say: [`पिछले तीन दिनों में गाड़ी कैसी लग रही है? चलाने में, किसी फ़ीचर या स्क्रीन / ऐप को समझने में कोई भी दिक्कत हो तो बेझिझक बताइए।`], tip: 'कोई भी समस्या हो तो नीचे “Any problem” में Yes चुनें — शिकायत दर्ज होकर सर्विस टीम तक जाएगी।'},
+    {h: 'जो वादा किया था', say: [`डिलीवरी के समय जो एक्सेसरीज़, T-Gloss या वारंटी बताई गई थीं — क्या वो सब आपको मिल गईं?`]},
+    {h: 'संतुष्टि', say: [`कुल मिलाकर आप हमारी सेवा को 1 से 5 में कितने अंक देंगे?`], tip: 'Toyota की ओर से भी फ़ीडबैक कॉल आ सकती है — ग्राहक को इसकी जानकारी दें।'},
+    {h: 'सर्विस रिमाइंडर', c: 'win', say: [svc], tip: 'ग्राहक मान जाएँ तो नीचे “Service or check-up” में Yes चुनकर तारीख और एडवाइज़र भरें।'}
+  ];
+  if (ewOn) steps.push({h: 'एक्सटेंडेड वारंटी', c: 'win', say: [`${car} के लिए एक्सटेंडेड वारंटी से आपकी गाड़ी फ़ैक्टरी वारंटी के बाद भी सुरक्षित रहती है — बड़े रिपेयर का ख़र्च आपको नहीं उठाना पड़ता।${left != null ? ` यह सिर्फ़ <em>${left} दिन</em> और, यानी <em>${esc(fd(c.EwTill))}</em> तक ही ली जा सकती है।` : ''}`],
+    tip: 'सही क़ीमत नीचे “Extended warranty” बॉक्स में है — वही बताएँ।'});
+  steps.push({h: 'समापन', say: [`आपके क़ीमती समय के लिए धन्यवाद ${nm}। किसी भी ज़रूरत पर Planet Toyota को इसी नंबर पर याद कीजिए। सुरक्षित ड्राइविंग!`]});
+  return talk({kicker: 'Day 3 call · delivered ' + esc(fd(c.Delivered)), title: 'ख़ुशी पक्की करें, सर्विस याद दिलाएँ', sub: 'मुस्कुराकर, धीरे बोलें। ग्राहक की हर बात ध्यान से सुनें।'}, steps, 'कॉल के बाद नीचे जवाब भरकर Save करें।');
 }
 function callForm(c, x){
   const k = x.kind, offer = (c.Offer || []).filter(i => !pool('leads').some(l => l.DealID === c.DealID && l.Item === i && !l.ClosedAt));
@@ -679,7 +730,7 @@ function callForm(c, x){
   if (/^D/.test(k)) q += `<div class="pitch"><h5><span>Service or check-up</span></h5><label class="f">Does the customer want to book a service or a check-up?${sel('pfBook', ['No', 'Yes'])}</label>
       <div class="hide" id="pfBookL"><div class="grid2"><label class="f">Date<input id="pbDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('pbAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div>
       <div class="grid2"><label class="f">Pick-up needed?${sel('pbPick', ['No', 'Yes'])}</label><label class="f">What for<input id="pbNote" type="text" placeholder="e.g. noise from the front, 1st service"></label></div></div></div>`;
-  if (/^D/.test(k)) return `<div class="form" data-kind="${esc(k)}"><h4>${esc(x.label)}</h4>
+  if (/^D/.test(k)) return `<div class="form" data-kind="${esc(k)}"><h4>${esc(x.label)}</h4>${k === 'D3' ? d3Talk(c, offer) : ''}
     <div id="spokeQ">${q}</div>
     <div class="sec" style="margin-left:0">How did the call go?</div>${outs(o)}
     <label class="f hide" id="cbL">Call back on<input id="cbDate" type="date" min="${today()}"></label>
