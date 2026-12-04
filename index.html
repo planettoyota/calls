@@ -246,7 +246,7 @@ ul.txt{margin:8px 0 0;padding-left:18px;font-size:13px}ul.txt li{margin-bottom:6
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
 const PORTAL = 'https://planettoyota.github.io/main/';
-const APP_VERSION = '3 Dec 2026 (4)';
+const APP_VERSION = '4 Dec 2026 (1)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -865,6 +865,7 @@ function detailHtml(){
     <div class="facts"><div><span>Delivered</span><b>${esc(fd(c.Delivered))}</b></div><div><span>Sales Executive</span><b>${esc(c.SE || '-')}</b>${c.TL ? `<br><small class="hint">TL ${esc(c.TL)}</small>` : ''}</div>
       <div><span>Insurance</span><b>${esc(c.Insurer || (c.InsBy === 'Customer self' ? 'Customer\'s own' : '-'))}</b>${c.PolicyDate ? `<br><small class="hint">from ${esc(fd(c.PolicyDate))}</small>` : ''}</div>
       <div><span>Chassis</span><b>${esc(c.Chassis)}</b></div>
+      ${c.IcApplies ? `<div style="grid-column:1/-1"><span>Toyota i-Connect</span>${c.IcActDate ? `<span class="chip ok">✓ Activated on ${esc(fd(c.IcActDate))}</span>${c.IcMobile ? ` <small class="hint">on mobile ${esc(c.IcMobile)}</small>` : ''}` : `<span class="chip bad">Not activated yet</span> <small class="hint">EDP desk to activate</small>`}</div>` : ''}
       <div style="grid-column:1/-1"><span>Taken with the car</span>${taken.map(([t, v]) => `<span class="chip ${v ? 'ok' : ''}" style="margin:3px 4px 0 0">${v ? '✓' : '–'} ${t}</span>`).join('')}</div></div>`;
   // calls
   if (isSA()) {
