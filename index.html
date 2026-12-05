@@ -246,7 +246,7 @@ ul.txt{margin:8px 0 0;padding-left:18px;font-size:13px}ul.txt li{margin-bottom:6
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
 const PORTAL = 'https://planettoyota.github.io/main/';
-const APP_VERSION = '4 Dec 2026 (1)';
+const APP_VERSION = '5 Dec 2026 (1)';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -807,10 +807,10 @@ function callForm(c, x){
       const opts = x.Type === 'rating' ? [['5', hi ? '5 · बहुत अच्छा' : '5 · excellent'], ['4', '4'], ['3', '3'], ['2', '2'], ['1', hi ? '1 · खराब' : '1 · poor']]
         : x.Type === 'yesno' ? [['Yes', hi ? 'हाँ' : 'Yes'], ['No', hi ? 'नहीं' : 'No']]
         : x.Type === 'choice' ? x.Options.split('/').map(t => t.trim()).filter(Boolean).map(t => [t, t])
-        : x.Type === 'staff' ? (DB.staff || []).map(t => [t, t]).concat([['Other', hi ? 'कोई और (नाम लिखें)' : 'Other'], ['Not sure', hi ? 'पता नहीं' : 'Not sure']]) : null;
+        : x.Type === 'staff' ? (DB.staff || []).map(t => [t, t]).concat([['Someone else', hi ? 'कोई और (सूची में नहीं)' : 'Someone else (not in the list)'], ['Not sure', hi ? 'पता नहीं' : 'Not sure']]) /* 5 Dec 2026: names only from the staff list, no typing */ : null;
       const ctl = opts ? `<select id="${esc(id)}" data-q="${esc(x.QID)}" data-t="${x.Type}"><option value="">${hi ? 'चुनें' : 'Choose'}</option>${opts.map(([val, lab]) => `<option value="${esc(val)}">${esc(lab)}</option>`).join('')}</select>`
         : `<input id="${esc(id)}" data-q="${esc(x.QID)}" data-t="text" type="text">`;
-      return `<div class="qn"><i>${++n}</i><div><label class="f">${fill(x.Question)}${x.Required === 'Yes' ? ' <span class="star" title="Must be answered">*</span>' : ''}${ctl}</label>${x.Type === 'staff' ? `<label class="f hide" id="${esc(id)}_oL" style="margin-top:8px">${hi ? 'ग्राहक ने जो नाम बताया' : 'Name the customer gave'}<input id="${esc(id)}_o" type="text"></label>` : ''}</div></div>`;
+      return `<div class="qn"><i>${++n}</i><div><label class="f">${fill(x.Question)}${x.Required === 'Yes' ? ' <span class="star" title="Must be answered">*</span>' : ''}${ctl}</label></div></div>`;
     }).join('');
     if (k !== 'D1' && offer.length) q += pitchHtml(c, offer);
   } else if (/^D/.test(k)) {
@@ -984,7 +984,6 @@ $('detail').onchange = e => {
   if (e.target.id === 'pfBook') $('pfBookL').classList.toggle('hide', e.target.value !== 'Yes');
   { const m = /^ld_(.+)$/.exec(e.target.id || ''); if (m) { const id = m[1], st = e.target.value; document.querySelectorAll(`[data-lf="${CSS.escape(id)}"]`).forEach(x => x.classList.toggle('hide', !x.dataset.for.split('|').includes(st))); } }
   if (e.target.id === 'pfWho') $('pfWhoL').classList.toggle('hide', e.target.value !== 'Other');
-  if (e.target.dataset && e.target.dataset.t === 'staff') { const L = $(e.target.id + '_oL'); if (L) L.classList.toggle('hide', e.target.value !== 'Other'); }
   if (e.target.id === 'cpCat') { const to = (DB.cats || {})[e.target.value]; $('cpAdvL').classList.toggle('hide', to !== 'SERVICE');
     $('cpTo').textContent = to ? 'Goes to: ' + (to === 'SERVICE' ? 'the service advisor you choose' : to === 'SM' ? 'the Sales Manager' : 'the billing desk') + '. The owner is told of every complaint.' : ''; }
 };
@@ -1004,7 +1003,7 @@ $('detail').onclick = e => {
       p.answers = {};
       for (const x of QS) {
         if (x.Type === 'note') continue;
-        let val = v('q_' + x.QID); if (x.Type === 'staff' && val === 'Other') val = v('q_' + x.QID + '_o');
+        let val = v('q_' + x.QID);
         if (!val && x.Required === 'Yes') { const el = $('q_' + x.QID); if (el) el.focus(); return toast('Ask: ' + x.Question); }
         if (val) p.answers[x.QID] = val;
       }
