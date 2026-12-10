@@ -334,7 +334,7 @@ function header(){
     $('queue').innerHTML = `<div class="big">${td}<small>service bookings today</small></div><div class="split"><div><b>${n.book}</b>booked in all</div><div><b>${n.comp}</b>complaints</div></div>`;
   } else {
     const g = k => n.due.filter(x => x.group === k).length;
-    $('queue').innerHTML = `<div class="big">${n.today}<small>calls to make today</small></div><div class="split"><div><b>${g('PSF')}</b>after delivery</div><div><b>${g('Service')}</b>service</div><div><b>${g('Insurance')}</b>insurance</div></div>`;
+    $('queue').innerHTML = `<div class="big">${n.today}<small>calls to make today</small></div><div class="split"><div><b>${g('PSF')}</b>after delivery</div><div><b>${g('Service')}</b>service</div>${g('Insurance') ? `<div><b>${g('Insurance')}</b>insurance</div>` : ''}</div>`;
   }
   const T = tabsFor(); if (!T.some(x => x[0] === TAB)) TAB = T[0][0];
   $('tabs').innerHTML = T.map(([k, t]) => `<button data-tab="${k}" class="${k === TAB ? 'on' : ''}">${t}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('');
@@ -828,7 +828,8 @@ function callForm(c, x){
     o = ['Booked', 'Already done', 'Not needed', 'Not reachable', 'Call back'];
     extra = `<div data-for="Booked" class="hide"><div class="grid2"><label class="f">Service date<input id="bkDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('bkAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><label class="f">Pick-up needed?${sel('bkPick', ['No', 'Yes'])}</label></div>
       <div data-for="Already done" class="hide"><label class="f">Where?${sel('svWhere', ['Planet Toyota', 'Other workshop'], 'Choose')}</label></div>
-      <div data-for="Not needed" class="hide"><label class="f">Reason${sel('svWhy', ['Vehicle sold', 'Moved to another city', 'Not interested', 'Other'], 'Choose')}</label></div>`;
+      <div data-for="Not needed" class="hide"><label class="f">Reason${sel('svWhy', ['Vehicle sold', 'Moved to another city', 'Not interested', 'Other'], 'Choose')}</label></div>
+      <div class="pitch"><h5><span>Insurance (ask if you reach the customer)</span></h5><div class="grid2"><label class="f">Insurance ends on<input id="svInsEnd" type="date"></label><label class="f">Insurance company<input id="svInsCo" type="text" placeholder="if known"></label></div><p class="hint">Goes to the insurance desk's renewal list.</p></div>`;
   } else {
     o = ['Renewed with us', 'Renewed elsewhere', 'Interested', 'Not interested', 'Not reachable', 'Call back'];
     extra = `<div data-for="Renewed with us" class="hide"><label class="f">New policy no.<input id="rnPol" type="text"></label></div>
@@ -1019,6 +1020,7 @@ $('detail').onclick = e => {
       for (const [i, a] of Object.entries(p.pitch)) if (a === 'Interested' && (i === 'T-Gloss' || i === 'T-Smile') && !p.advisor[i]) return toast('Choose the service advisor for ' + i);
       if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote')}; if (!p.book.Date || !p.book.Advisor) return toast('Choose the service date and the advisor'); }
     }
+    if (/^S/.test(kind) && $('svInsEnd') && v('svInsEnd')) p.insAns = {InsEnd: v('svInsEnd'), InsInsurer: v('svInsCo')};
     if (out === 'Booked') { p.answers = {Date: v('bkDate'), Advisor: v('bkAdv'), Pickup: v('bkPick')}; if (!p.answers.Date || !p.answers.Advisor) return toast('Choose the service date and the advisor'); }
     if (out === 'Already done') { p.answers = {Where: v('svWhere')}; if (!p.answers.Where) return toast('Where was the service done?'); }
     if (out === 'Not needed') { p.answers = {Reason: v('svWhy')}; if (!p.answers.Reason) return toast('Choose the reason'); }
@@ -1026,6 +1028,7 @@ $('detail').onclick = e => {
     if (out === 'Renewed elsewhere') { p.answers = {Insurer: v('rnIns')}; if (p.answers.Insurer.length < 2) return toast('Enter the insurance company'); }
     if (out === 'Interested') p.answers = {Note: v('rnNote')};
     if (out === 'Not interested' && /^R/.test(kind)) p.answers = {Note: v('rnWhy')};
+    if (p.insAns) { p.answers = Object.assign(p.answers || {}, p.insAns); delete p.insAns; }
     if (b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
     return run(async () => { const r = await jsonp('ccCall', p); KIND = ''; await load();
       toast((out === 'Booked' ? 'Service booked with ' + p.answers.Advisor : (r.flags && r.flags.length ? 'Call saved. ' + r.flags.length + ' point(s) sent to the owner and Sales Manager. ' : 'Call saved. ') + (r.leads && r.leads.length ? r.leads.length + ' lead(s) made. ' : r.lead ? 'Lead sent to the insurance desk. ' : '') + (r.booking ? 'Service booked for ' + fd(r.booking.Date) + ' with ' + r.booking.Advisor + '.' : '')).trim(), 6000); }).then(() => { b.disabled = false; b.textContent = 'Save call'; });
