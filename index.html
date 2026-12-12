@@ -314,8 +314,8 @@ const KIND_NAME = k => /^D/.test(k) ? 'Day ' + k.slice(1) + ' call' : /^S/.test(
 
 /* ---------- tabs ---------- */
 function tabsFor(){
-  if (isSA()) return [['book', 'My bookings'], ['leads', 'My leads'], ['comp', 'My complaints']];
-  const t = [['today', 'Calls today'], ['done', 'Calls done'], ['soon', 'Coming up'], ['leads', 'Leads'], ['comp', 'Complaints'], ['book', 'Service bookings'], ['find', 'Find customer']];
+  if (isSA()) return [['book', 'My bookings'], ['wa', 'WhatsApp'], ['leads', 'My leads'], ['comp', 'My complaints']];
+  const t = [['today', 'Calls today'], ['done', 'Calls done'], ['soon', 'Coming up'], ['leads', 'Leads'], ['comp', 'Complaints'], ['book', 'Service bookings'], ['wa', 'WhatsApp'], ['find', 'Find customer']];
   if (U.role === 'OWNER' || U.role === 'SM') t.push(['report', 'This month']);
   if (U.role === 'OWNER') t.push(['qs', 'Questions'], ['set', 'Settings']);
   return t;
@@ -324,7 +324,7 @@ function counts(){
   const C = DB.customers, due = C.flatMap(c => openItems(c));
   const L = myLeads().filter(leadDue), M = DB.complaints.filter(c => c.Status !== 'Closed'), Bk = DB.bookings.filter(b => b.Status === 'Booked' && (!isSA() || b.Advisor === U.sa));
   return {today: due.length, soon: C.flatMap(c => (c.items || []).filter(x => x.st === 'later' && x.due <= today(7))).length, leads: L.length,
-    comp: isSA() ? M.filter(c => c.Handler === 'Service: ' + U.sa).length : M.length, book: Bk.length, due};
+    comp: isSA() ? M.filter(c => c.Handler === 'Service: ' + U.sa).length : M.length, book: Bk.length, wa: (DB.waforms || []).filter(w => !w.DoneAt).length, due};
 }
 function header(){
   const n = counts();
@@ -383,6 +383,20 @@ function listHtml(){
     const row = b => { const c = custOf(b.DealID); if (!c) return ''; const late = b.Status === 'Booked' && b.Date < today();
       return custRow(c, '', `<b>${esc(fd(b.Date))}</b> <span class="chip ${b.Status === 'Came' ? 'ok' : b.Status === 'Did not come' ? 'bad' : late ? 'warn' : 'blue'}">${b.Status === 'Booked' ? (late ? 'Mark came or not' : b.Date === today() ? 'Today' : 'Booked') : esc(b.Status)}</span> <span class="hint">${esc(b.Advisor)}${/Pick-up/.test(b.Note) ? ' · pick-up' : ''}</span>`); };
     return (open.length ? `<div class="sec">Booked · ${open.length}</div><div class="list">${open.map(row).join('')}</div>` : '') + (done.length ? `<div class="sec">Marked recently</div><div class="list">${done.map(row).join('')}</div>` : '');
+  }
+  if (TAB === 'wa') {
+    const W = DB.waforms || [], open = W.filter(w => !w.DoneAt), done = W.filter(w => w.DoneAt).slice(0, 20);
+    if (!W.length) return '<div class="empty">No WhatsApp requests in the last 30 days. Service bookings and T-Care add-on requests from the Saathi bot appear here.</div>';
+    const when = a => { const d = String(a || ''); return d ? fd(d.slice(0, 10)) + ' ' + d.slice(11, 16) : ''; };
+    const card = w => `<div class="item" style="cursor:default"><div class="t"><b>${esc(w.Kind)}</b><span class="hint">${esc(when(w.At))}</span></div>
+      <div class="v">${esc(w.Name || 'Customer')} · <a href="tel:${esc(w.Mobile)}">${esc(w.Mobile)}</a>${w.Vehicle ? ' · ' + esc(w.Vehicle) : ''}</div>
+      ${w.Detail ? `<div class="v">${esc(w.Detail)}</div>` : ''}
+      <div class="w"><span class="chip ${w.DoneAt ? 'ok' : 'warn'}">${esc(w.DoneAt ? (w.Result || 'Done') + ' · ' + (w.DoneBy || '') : w.Result || 'To call')}</span>${w.Note ? ` <span class="hint">${esc(w.Note)}</span>` : ''}</div>
+      ${w.DoneAt ? '' : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="wn_${esc(w.MsgID)}" placeholder="Note (slot, outcome)" style="flex:1;min-width:160px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card)">
+        <button class="btn sm pri" data-wadone="${esc(w.MsgID)}" data-res="${/^Service/.test(w.Kind) ? 'Slot confirmed' : 'Called'}">${/^Service/.test(w.Kind) ? 'Slot confirmed' : 'Called'}</button>
+        <button class="btn sm" data-wadone="${esc(w.MsgID)}" data-res="Not reachable">Not reachable</button></div>`}</div>`;
+    return (open.length ? `<div class="sec">To call · ${open.length}</div><div class="list">${open.map(card).join('')}</div>` : '<div class="empty">All WhatsApp requests are handled.</div>') +
+      (done.length ? `<div class="sec">Handled recently</div><div class="list">${done.map(card).join('')}</div>` : '');
   }
   if (TAB === 'find') {
     return `<div class="search"><input id="q" type="search" placeholder="Name, mobile, reg. no. or chassis" value="${esc(LASTQ)}" enterkeyhint="search" autocomplete="off"><button class="btn pri" data-act="find">Find</button></div>
@@ -944,6 +958,8 @@ $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) ret
 $('refresh').onclick = () => run(async () => { await load(); if (TAB === 'done') { await doneLoad(true); render(); } });
 $('portal').onclick = () => { location.href = PORTAL; };
 $('list').onclick = e => {
+  const wd = e.target.closest('[data-wadone]');
+  if (wd) { const id = wd.dataset.wadone, note = ($('wn_' + id) || {}).value || ''; return run(async () => { const r = await jsonp('ccWaDone', {msgId: id, result: wd.dataset.res, note}); DB.waforms = r.waforms; render(); toast('Marked: ' + wd.dataset.res); }); }
   if (TAB === 'done') {
     const pr = e.target.closest('[data-dpre]'); if (pr) { DN.preset = pr.dataset.dpre; if (DN.preset !== 'custom') { [DN.from, DN.to] = presetRange(DN.preset); DN.ans = null; run(async () => { await doneLoad(); render(); }); } else render(); return; }
     const vw = e.target.closest('[data-dview]'); if (vw) { DN.view = vw.dataset.dview; render(); return; }
