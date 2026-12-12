@@ -284,6 +284,7 @@ const custOf = id => custs().get(id);
 const veh = c => [c.Variant || c.Model, c.Colour].filter(Boolean).join(' · ');
 const reg = c => c.RegNo || 'Reg. no. pending';
 const openItems = c => (c.items || []).filter(x => x.st === 'due');
+const waChip = x => x.wa && x.st === 'due' ? (x.wa > 1 ? ' <span class="chip warn">WhatsApp reminded twice, no booking: call now</span>' : ' <span class="chip">WhatsApp reminder sent</span>') : '';
 const dueChip = x => { if (x.st === 'booked') return `<span class="chip blue">Booked ${esc(fd(x.due))}</span>`; if (x.st === 'unreachable') return '<span class="chip bad">Not reachable 3 times</span>';
   if (x.st === 'done') return '<span class="chip ok">Done</span>'; if (x.st === 'later') return `<span class="chip">From ${esc(fd(x.due))}</span>`;
   if (x.target) { const n = days(today(), x.target), w = x.group === 'Insurance' ? 'Policy ends' : 'Service due', w2 = x.group === 'Insurance' ? 'Policy ended' : 'Service due';
@@ -353,7 +354,7 @@ function listHtml(){
     rows.sort((a, b) => a.x.due < b.x.due ? -1 : a.x.due > b.x.due ? 1 : 0);
     if (!rows.length) return `<div class="empty">${TAB === 'today' ? 'No calls left for today. The next ones are under Coming up.' : 'Nothing in the next 7 days.'}</div>`;
     return ['PSF', 'Service', 'Insurance'].map(g => { const r = rows.filter(y => y.x.group === g); return r.length ? `<div class="sec">${GROUP[g]} · ${r.length}</div><div class="list">` +
-      r.map(({c, x}) => custRow(c, x.kind, `<span>${esc(x.label)}</span> ${dueChip(x)}${x.tries ? ` <span class="chip">tried ${x.tries}×</span>` : ''}`)).join('') + '</div>' : ''; }).join('');
+      r.map(({c, x}) => custRow(c, x.kind, `<span>${esc(x.label)}</span> ${dueChip(x)}${x.tries ? ` <span class="chip">tried ${x.tries}×</span>` : ''}${waChip(x)}`)).join('') + '</div>' : ''; }).join('');
   }
   if (TAB === 'leads') {
     const all = myLeads(), items = [...new Set(all.map(l => l.Item))].sort();
@@ -381,7 +382,7 @@ function listHtml(){
     const open = Bk.filter(b => b.Status === 'Booked').sort((a, b) => a.Date < b.Date ? -1 : 1), done = Bk.filter(b => b.Status !== 'Booked').sort((a, b) => a.DoneAt < b.DoneAt ? 1 : -1).slice(0, 15);
     if (!open.length && !done.length) return '<div class="empty">No service bookings.</div>';
     const row = b => { const c = custOf(b.DealID); if (!c) return ''; const late = b.Status === 'Booked' && b.Date < today();
-      return custRow(c, '', `<b>${esc(fd(b.Date))}</b> <span class="chip ${b.Status === 'Came' ? 'ok' : b.Status === 'Did not come' ? 'bad' : late ? 'warn' : 'blue'}">${b.Status === 'Booked' ? (late ? 'Mark came or not' : b.Date === today() ? 'Today' : 'Booked') : esc(b.Status)}</span> <span class="hint">${esc(b.Advisor)}${/Pick-up/.test(b.Note) ? ' · pick-up' : ''}</span>`); };
+      return custRow(c, '', `<b>${esc(fd(b.Date))}${b.Time ? " " + hr12(+b.Time) : ""}</b> <span class="chip ${b.Status === 'Came' ? 'ok' : b.Status === 'Did not come' ? 'bad' : late ? 'warn' : 'blue'}">${b.Status === 'Booked' ? (late ? 'Mark came or not' : b.Date === today() ? 'Today' : 'Booked') : esc(b.Status)}</span> <span class="hint">${esc(b.Advisor)}${/Pick-up/.test(b.Note) ? ' · pick-up' : ''}</span>`); };
     return (open.length ? `<div class="sec">Booked · ${open.length}</div><div class="list">${open.map(row).join('')}</div>` : '') + (done.length ? `<div class="sec">Marked recently</div><div class="list">${done.map(row).join('')}</div>` : '');
   }
   if (TAB === 'wa') {
@@ -759,6 +760,13 @@ $('list').addEventListener('click', e => {
 
 /* ---------- customer ---------- */
 const sel = (id, opts, ph) => `<select id="${id}">${ph != null ? `<option value="">${esc(ph)}</option>` : ''}${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+// Service time slots (12 Dec 2026): 9 AM-3 PM, 3 cars an hour, shared with WhatsApp bookings; full hours can't be picked.
+const hr12 = h => ((h % 12) || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM');
+const slotOpts = date => { const S = DB.slots || {per: 3, first: 9, last: 15, taken: {}}, sun = date && new Date(date + 'T00:00:00Z').getUTCDay() === 0; let o = '<option value="">Choose</option>';
+  for (let h = S.first; h <= S.last; h++) { const used = (S.taken || {})[date + ' ' + h] || 0, left = S.per - used, full = !date || sun || left <= 0;
+    o += `<option value="${h}"${full ? ' disabled' : ''}>${hr12(h)}${date ? (sun ? ' (Sunday holiday)' : left <= 0 ? ' (full)' : ` (${left} free)`) : ''}</option>`; } return o; };
+const slotSel = (id) => `<select id="${id}">${slotOpts('')}</select>`;
+document.addEventListener('change', e => { const m = {bkDate: 'bkTime', pbDate: 'pbTime'}[e.target.id]; if (m && $(m)) $(m).innerHTML = slotOpts(e.target.value); });
 const yn = id => sel(id, ['Yes', 'No'], 'Choose');
 const outs = list => `<div class="outs" role="radiogroup">${list.map(o => `<label><input type="radio" name="out" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`;
 // Tailored offer for each item the customer did not take: the pitch script for this customer, then the answer.
@@ -840,7 +848,7 @@ function callForm(c, x){
     if (k !== 'D1' && offer.length) q += pitchHtml(c, offer);
   } else if (/^S/.test(k)) {
     o = ['Booked', 'Already done', 'Not needed', 'Not reachable', 'Call back'];
-    extra = `<div data-for="Booked" class="hide"><div class="grid2"><label class="f">Service date<input id="bkDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('bkAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><label class="f">Pick-up needed?${sel('bkPick', ['No', 'Yes'])}</label></div>
+    extra = `<div data-for="Booked" class="hide"><div class="grid2"><label class="f">Service date<input id="bkDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('bkAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><div class="grid2"><label class="f">Time${slotSel('bkTime')}</label><label class="f">Pick-up needed?${sel('bkPick', ['No', 'Yes'])}</label></div></div>
       <div data-for="Already done" class="hide"><label class="f">Where?${sel('svWhere', ['Planet Toyota', 'Other workshop'], 'Choose')}</label></div>
       <div data-for="Not needed" class="hide"><label class="f">Reason${sel('svWhy', ['Vehicle sold', 'Moved to another city', 'Not interested', 'Other'], 'Choose')}</label></div>
       <div class="pitch"><h5><span>Insurance (ask if you reach the customer)</span></h5><div class="grid2"><label class="f">Insurance ends on<input id="svInsEnd" type="date"></label><label class="f">Insurance company<input id="svInsCo" type="text" placeholder="if known"></label></div><p class="hint">Goes to the insurance desk's renewal list.</p></div>`;
@@ -852,7 +860,7 @@ function callForm(c, x){
       <div data-for="Not interested" class="hide"><label class="f">Why?<input id="rnWhy" type="text"></label></div>`;
   }
   if (/^D/.test(k)) q += `<div class="pitch"><h5><span>Service or check-up</span></h5><label class="f">Does the customer want to book a service or a check-up?${sel('pfBook', ['No', 'Yes'])}</label>
-      <div class="hide" id="pfBookL"><div class="grid2"><label class="f">Date<input id="pbDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('pbAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div>
+      <div class="hide" id="pfBookL"><div class="grid2"><label class="f">Date<input id="pbDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('pbAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><label class="f">Time${slotSel('pbTime')}</label>
       <div class="grid2"><label class="f">Pick-up needed?${sel('pbPick', ['No', 'Yes'])}</label><label class="f">What for<input id="pbNote" type="text" placeholder="e.g. noise from the front, 1st service"></label></div></div></div>`;
   if (/^D/.test(k)) return `<div class="form" data-kind="${esc(k)}"><h4>${esc(x.label)}</h4>${k === 'D3' ? d3Talk(c, offer) : ''}
     <div id="spokeQ">${q}</div>
@@ -885,7 +893,7 @@ function detailHtml(){
   // calls
   if (isSA()) {
     const mine = books.filter(b => b.Advisor === U.sa);
-    if (mine.length) h += `<h3>Service booking</h3>` + mine.map(b => `<div class="row"><b>${esc(fd(b.Date))}</b> · ${esc(KIND_NAME(b.Kind))} ${(c.items || []).find(x => x.kind === b.Kind) ? '· ' + esc((c.items.find(x => x.kind === b.Kind) || {}).label) : ''}
+    if (mine.length) h += `<h3>Service booking</h3>` + mine.map(b => `<div class="row"><b>${esc(fd(b.Date))}${b.Time ? " " + hr12(+b.Time) : ""}</b> · ${esc(KIND_NAME(b.Kind))} ${(c.items || []).find(x => x.kind === b.Kind) ? '· ' + esc((c.items.find(x => x.kind === b.Kind) || {}).label) : ''}
       <span class="chip ${b.Status === 'Came' ? 'ok' : b.Status === 'Did not come' ? 'bad' : 'blue'}">${esc(b.Status)}</span>${b.Note ? `<div class="hint">${esc(b.Note)}</div>` : ''}<div class="hint">Booked by ${esc(b.By)}</div>
       ${b.Status === 'Booked' ? `<div class="act"><input id="bn_${esc(b.BookID)}" type="text" placeholder="Note (optional)"><button class="btn sm pri" data-act="book" data-b="${esc(b.BookID)}" data-s="Came" ${b.Date > today() ? 'disabled title="Not yet the booking date"' : ''}>Came</button><button class="btn sm" data-act="book" data-b="${esc(b.BookID)}" data-s="Did not come">Did not come</button></div>` : ''}</div>`).join('');
   } else {
@@ -895,7 +903,7 @@ function detailHtml(){
     const x = items.find(i => i.kind === KIND);
     if (x && isPsf()) h += callForm(c, x);
     const ob = books.filter(b => b.Status === 'Booked');
-    if (ob.length) h += ob.map(b => `<div class="row">Service booked for <b>${esc(fd(b.Date))}</b> with ${esc(b.Advisor)}${b.Note ? ' · ' + esc(b.Note) : ''}
+    if (ob.length) h += ob.map(b => `<div class="row">Service booked for <b>${esc(fd(b.Date))}${b.Time ? " " + hr12(+b.Time) : ""}</b> with ${esc(b.Advisor)}${b.Note ? ' · ' + esc(b.Note) : ''}
       ${U.role !== 'SM' ? `<div class="act"><button class="btn sm" data-act="book" data-b="${esc(b.BookID)}" data-s="Came" ${b.Date > today() ? 'disabled' : ''}>Came</button><button class="btn sm" data-act="book" data-b="${esc(b.BookID)}" data-s="Did not come">Did not come</button></div>` : ''}</div>`).join('');
   }
   // leads
@@ -1026,7 +1034,7 @@ $('detail').onclick = e => {
       }
       p.pitch = {}; p.detail = {}; p.advisor = {}; JSON.parse(b.dataset.offer || '[]').forEach((i, n) => { if (v('pfPitch' + n)) { p.pitch[i] = v('pfPitch' + n); p.detail[i] = v('pfDet' + n); p.advisor[i] = v('pfAdv' + n); } });
       for (const [i, a] of Object.entries(p.pitch)) if (a === 'Interested' && (i === 'T-Gloss' || i === 'T-Smile') && !p.advisor[i]) return toast('Choose the service advisor for ' + i);
-      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote')}; if (!p.book.Date || !p.book.Advisor) return toast('Choose the service date and the advisor'); }
+      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote'), Time: v('pbTime')}; if (!p.book.Date || !p.book.Advisor || !p.book.Time) return toast('Choose the service date, time and the advisor'); }
     } else if (/^D/.test(kind) && out === 'Spoke') {
       p.rating = parseInt(v('pfRate'), 10) || ''; p.answers = {};
       [['pfFeat', 'features'], ['pfItems', 'items'], ['pfProb', 'problem'], ['pfProm', 'promised'], ['pfSvc', 'service'], ['pfRc', 'rc'], ['pfHsrp', 'hsrp'], ['pfTag', 'fastag'], ['pfOpen', 'openIssue']].forEach(([id, k]) => { if ($(id)) p.answers[k] = v(id); });
@@ -1034,10 +1042,10 @@ $('detail').onclick = e => {
       if (kind === 'D1') { p.attended = v('pfWho') === 'Other' ? v('pfWhoName') : v('pfWho'); if (!p.attended) return toast('Ask who attended the customer'); }
       p.pitch = {}; p.detail = {}; p.advisor = {}; JSON.parse(b.dataset.offer || '[]').forEach((i, n) => { if (v('pfPitch' + n)) { p.pitch[i] = v('pfPitch' + n); p.detail[i] = v('pfDet' + n); p.advisor[i] = v('pfAdv' + n); } });
       for (const [i, a] of Object.entries(p.pitch)) if (a === 'Interested' && (i === 'T-Gloss' || i === 'T-Smile') && !p.advisor[i]) return toast('Choose the service advisor for ' + i);
-      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote')}; if (!p.book.Date || !p.book.Advisor) return toast('Choose the service date and the advisor'); }
+      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote'), Time: v('pbTime')}; if (!p.book.Date || !p.book.Advisor || !p.book.Time) return toast('Choose the service date, time and the advisor'); }
     }
     if (/^S/.test(kind) && $('svInsEnd') && v('svInsEnd')) p.insAns = {InsEnd: v('svInsEnd'), InsInsurer: v('svInsCo')};
-    if (out === 'Booked') { p.answers = {Date: v('bkDate'), Advisor: v('bkAdv'), Pickup: v('bkPick')}; if (!p.answers.Date || !p.answers.Advisor) return toast('Choose the service date and the advisor'); }
+    if (out === 'Booked') { p.answers = {Date: v('bkDate'), Advisor: v('bkAdv'), Pickup: v('bkPick'), Time: v('bkTime')}; if (!p.answers.Date || !p.answers.Advisor || !p.answers.Time) return toast('Choose the service date, time and the advisor'); }
     if (out === 'Already done') { p.answers = {Where: v('svWhere')}; if (!p.answers.Where) return toast('Where was the service done?'); }
     if (out === 'Not needed') { p.answers = {Reason: v('svWhy')}; if (!p.answers.Reason) return toast('Choose the reason'); }
     if (out === 'Renewed with us') { p.answers = {PolicyNo: v('rnPol')}; if (p.answers.PolicyNo.length < 3) return toast('Enter the new policy no.'); }
