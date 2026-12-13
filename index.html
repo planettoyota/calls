@@ -848,7 +848,7 @@ function callForm(c, x){
     if (k !== 'D1' && offer.length) q += pitchHtml(c, offer);
   } else if (/^S/.test(k)) {
     o = ['Booked', 'Already done', 'Not needed', 'Not reachable', 'Call back'];
-    extra = `<div data-for="Booked" class="hide"><div class="grid2"><label class="f">Service date<input id="bkDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('bkAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><div class="grid2"><label class="f">Time${slotSel('bkTime')}</label><label class="f">Pick-up needed?${sel('bkPick', ['No', 'Yes'])}</label></div></div>
+    extra = `<div data-for="Booked" class="hide"><div class="grid2"><label class="f">Service date<input id="bkDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('bkAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><label class="f">Time${slotSel('bkTime')}</label></div>
       <div data-for="Already done" class="hide"><label class="f">Where?${sel('svWhere', ['Planet Toyota', 'Other workshop'], 'Choose')}</label></div>
       <div data-for="Not needed" class="hide"><label class="f">Reason${sel('svWhy', ['Vehicle sold', 'Moved to another city', 'Not interested', 'Other'], 'Choose')}</label></div>
       <div class="pitch"><h5><span>Insurance (ask if you reach the customer)</span></h5><div class="grid2"><label class="f">Insurance ends on<input id="svInsEnd" type="date"></label><label class="f">Insurance company<input id="svInsCo" type="text" placeholder="if known"></label></div><p class="hint">Goes to the insurance desk's renewal list.</p></div>`;
@@ -861,7 +861,7 @@ function callForm(c, x){
   }
   if (/^D/.test(k)) q += `<div class="pitch"><h5><span>Service or check-up</span></h5><label class="f">Does the customer want to book a service or a check-up?${sel('pfBook', ['No', 'Yes'])}</label>
       <div class="hide" id="pfBookL"><div class="grid2"><label class="f">Date<input id="pbDate" type="date" min="${today()}"></label><label class="f">Service advisor${sel('pbAdv', (DB.advisors || []).map(a => a.name), 'Choose')}</label></div><label class="f">Time${slotSel('pbTime')}</label>
-      <div class="grid2"><label class="f">Pick-up needed?${sel('pbPick', ['No', 'Yes'])}</label><label class="f">What for<input id="pbNote" type="text" placeholder="e.g. noise from the front, 1st service"></label></div></div></div>`;
+      <label class="f">What for<input id="pbNote" type="text" placeholder="e.g. noise from the front, 1st service"></label></div></div>`;
   if (/^D/.test(k)) return `<div class="form" data-kind="${esc(k)}"><h4>${esc(x.label)}</h4>${k === 'D3' ? d3Talk(c, offer) : ''}
     <div id="spokeQ">${q}</div>
     <div class="sec" style="margin-left:0">How did the call go?</div>${outs(o)}
@@ -1034,7 +1034,7 @@ $('detail').onclick = e => {
       }
       p.pitch = {}; p.detail = {}; p.advisor = {}; JSON.parse(b.dataset.offer || '[]').forEach((i, n) => { if (v('pfPitch' + n)) { p.pitch[i] = v('pfPitch' + n); p.detail[i] = v('pfDet' + n); p.advisor[i] = v('pfAdv' + n); } });
       for (const [i, a] of Object.entries(p.pitch)) if (a === 'Interested' && (i === 'T-Gloss' || i === 'T-Smile') && !p.advisor[i]) return toast('Choose the service advisor for ' + i);
-      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote'), Time: v('pbTime')}; if (!p.book.Date || !p.book.Advisor || !p.book.Time) return toast('Choose the service date, time and the advisor'); }
+      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Note: v('pbNote'), Time: v('pbTime')}; if (!p.book.Date || !p.book.Advisor || !p.book.Time) return toast('Choose the service date, time and the advisor'); }
     } else if (/^D/.test(kind) && out === 'Spoke') {
       p.rating = parseInt(v('pfRate'), 10) || ''; p.answers = {};
       [['pfFeat', 'features'], ['pfItems', 'items'], ['pfProb', 'problem'], ['pfProm', 'promised'], ['pfSvc', 'service'], ['pfRc', 'rc'], ['pfHsrp', 'hsrp'], ['pfTag', 'fastag'], ['pfOpen', 'openIssue']].forEach(([id, k]) => { if ($(id)) p.answers[k] = v(id); });
@@ -1042,10 +1042,10 @@ $('detail').onclick = e => {
       if (kind === 'D1') { p.attended = v('pfWho') === 'Other' ? v('pfWhoName') : v('pfWho'); if (!p.attended) return toast('Ask who attended the customer'); }
       p.pitch = {}; p.detail = {}; p.advisor = {}; JSON.parse(b.dataset.offer || '[]').forEach((i, n) => { if (v('pfPitch' + n)) { p.pitch[i] = v('pfPitch' + n); p.detail[i] = v('pfDet' + n); p.advisor[i] = v('pfAdv' + n); } });
       for (const [i, a] of Object.entries(p.pitch)) if (a === 'Interested' && (i === 'T-Gloss' || i === 'T-Smile') && !p.advisor[i]) return toast('Choose the service advisor for ' + i);
-      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Pickup: v('pbPick'), Note: v('pbNote'), Time: v('pbTime')}; if (!p.book.Date || !p.book.Advisor || !p.book.Time) return toast('Choose the service date, time and the advisor'); }
+      if (v('pfBook') === 'Yes') { p.book = {Date: v('pbDate'), Advisor: v('pbAdv'), Note: v('pbNote'), Time: v('pbTime')}; if (!p.book.Date || !p.book.Advisor || !p.book.Time) return toast('Choose the service date, time and the advisor'); }
     }
     if (/^S/.test(kind) && $('svInsEnd') && v('svInsEnd')) p.insAns = {InsEnd: v('svInsEnd'), InsInsurer: v('svInsCo')};
-    if (out === 'Booked') { p.answers = {Date: v('bkDate'), Advisor: v('bkAdv'), Pickup: v('bkPick'), Time: v('bkTime')}; if (!p.answers.Date || !p.answers.Advisor || !p.answers.Time) return toast('Choose the service date, time and the advisor'); }
+    if (out === 'Booked') { p.answers = {Date: v('bkDate'), Advisor: v('bkAdv'), Time: v('bkTime')}; if (!p.answers.Date || !p.answers.Advisor || !p.answers.Time) return toast('Choose the service date, time and the advisor'); }
     if (out === 'Already done') { p.answers = {Where: v('svWhere')}; if (!p.answers.Where) return toast('Where was the service done?'); }
     if (out === 'Not needed') { p.answers = {Reason: v('svWhy')}; if (!p.answers.Reason) return toast('Choose the reason'); }
     if (out === 'Renewed with us') { p.answers = {PolicyNo: v('rnPol')}; if (p.answers.PolicyNo.length < 3) return toast('Enter the new policy no.'); }
