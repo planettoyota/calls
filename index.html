@@ -387,14 +387,14 @@ function listHtml(){
   }
   if (TAB === 'wa') {
     const W = DB.waforms || [], open = W.filter(w => !w.DoneAt), done = W.filter(w => w.DoneAt).slice(0, 20);
-    if (!W.length) return '<div class="empty">No WhatsApp requests in the last 30 days. Service bookings and T-Care add-on requests from the Saathi bot appear here.</div>';
+    if (!W.length) return '<div class="empty">No WhatsApp requests in the last 30 days. Service bookings, T-Care add-on requests and messages the bot could not answer appear here.</div>';
     const when = a => { const d = String(a || ''); return d ? fd(d.slice(0, 10)) + ' ' + d.slice(11, 16) : ''; };
     const card = w => `<div class="item" style="cursor:default"><div class="t"><b>${esc(w.Kind)}</b><span class="hint">${esc(when(w.At))}</span></div>
       <div class="v">${esc(w.Name || 'Customer')} · <a href="tel:${esc(w.Mobile)}">${esc(w.Mobile)}</a>${w.Vehicle ? ' · ' + esc(w.Vehicle) : ''}</div>
       ${w.Detail ? `<div class="v">${esc(w.Detail)}</div>` : ''}
       <div class="w"><span class="chip ${w.DoneAt ? 'ok' : 'warn'}">${esc(w.DoneAt ? (w.Result || 'Done') + ' · ' + (w.DoneBy || '') : w.Result || 'To call')}</span>${w.Note ? ` <span class="hint">${esc(w.Note)}</span>` : ''}</div>
-      ${w.DoneAt ? '' : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="wn_${esc(w.MsgID)}" placeholder="Note (slot, outcome)" style="flex:1;min-width:160px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card)">
-        <button class="btn sm pri" data-wadone="${esc(w.MsgID)}" data-res="${/^Service/.test(w.Kind) ? 'Slot confirmed' : 'Called'}">${/^Service/.test(w.Kind) ? 'Slot confirmed' : 'Called'}</button>
+      ${w.DoneAt ? '' : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="wn_${esc(w.MsgID)}" placeholder="Remark (slot, outcome, what was told)" style="flex:1;min-width:160px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card)">
+        <button class="btn sm pri" data-wadone="${esc(w.MsgID)}" data-res="${/^Service/.test(w.Kind) && !/ message$/.test(w.Kind) ? 'Slot confirmed' : 'Called'}">${/^Service/.test(w.Kind) && !/ message$/.test(w.Kind) ? 'Slot confirmed' : 'Called'}</button>
         <button class="btn sm" data-wadone="${esc(w.MsgID)}" data-res="Not reachable">Not reachable</button></div>`}</div>`;
     return (open.length ? `<div class="sec">To call · ${open.length}</div><div class="list">${open.map(card).join('')}</div>` : '<div class="empty">All WhatsApp requests are handled.</div>') +
       (done.length ? `<div class="sec">Handled recently</div><div class="list">${done.map(card).join('')}</div>` : '');
