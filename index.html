@@ -285,7 +285,7 @@ const veh = c => [c.Variant || c.Model, c.Colour].filter(Boolean).join(' · ');
 const reg = c => c.RegNo || 'Reg. no. pending';
 const openItems = c => (c.items || []).filter(x => x.st === 'due');
 const waChip = x => x.wa && x.st === 'due' ? (x.wa > 1 ? ' <span class="chip warn">WhatsApp reminded twice, no booking: call now</span>' : ' <span class="chip">WhatsApp reminder sent</span>') : '';
-const dueChip = x => { if (x.st === 'booked') return `<span class="chip blue">Booked ${esc(fd(x.due))}</span>`; if (x.st === 'unreachable') return '<span class="chip bad">Not reachable 3 times</span>';
+const dueChip = x => { if (x.st === 'booked') return `<span class="chip blue">${x.book && x.book.Via === 'WhatsApp' ? 'Booked on WhatsApp' : 'Booked'} ${esc(fd(x.due))}${x.book && x.book.Advisor ? ' · ' + esc(x.book.Advisor) : ''}</span>`; if (x.st === 'unreachable') return '<span class="chip bad">Not reachable 3 times</span>';
   if (x.st === 'done') return '<span class="chip ok">Done</span>'; if (x.st === 'later') return `<span class="chip">From ${esc(fd(x.due))}</span>`;
   if (x.target) { const n = days(today(), x.target), w = x.group === 'Insurance' ? 'Policy ends' : 'Service due', w2 = x.group === 'Insurance' ? 'Policy ended' : 'Service due';
     return n > 0 ? `<span class="chip warn">${w} in ${n} day${n > 1 ? 's' : ''}</span>` : n === 0 ? `<span class="chip warn">${w} today</span>` : `<span class="chip bad">${w2} ${-n} day${n < -1 ? 's' : ''} ago</span>`; }
@@ -382,7 +382,7 @@ function listHtml(){
     const open = Bk.filter(b => b.Status === 'Booked').sort((a, b) => a.Date < b.Date ? -1 : 1), done = Bk.filter(b => b.Status !== 'Booked').sort((a, b) => a.DoneAt < b.DoneAt ? 1 : -1).slice(0, 15);
     if (!open.length && !done.length) return '<div class="empty">No service bookings.</div>';
     const row = b => { const c = custOf(b.DealID); if (!c) return ''; const late = b.Status === 'Booked' && b.Date < today();
-      return custRow(c, '', `<b>${esc(fd(b.Date))}${b.Time ? " " + hr12(+b.Time) : ""}</b> <span class="chip ${b.Status === 'Came' ? 'ok' : b.Status === 'Did not come' ? 'bad' : late ? 'warn' : 'blue'}">${b.Status === 'Booked' ? (late ? 'Mark came or not' : b.Date === today() ? 'Today' : 'Booked') : esc(b.Status)}</span> <span class="hint">${esc(b.Advisor)}${/Pick-up/.test(b.Note) ? ' · pick-up' : ''}</span>`); };
+      return custRow(c, '', `<b>${esc(fd(b.Date))}${b.Time ? " " + hr12(+b.Time) : ""}</b> <span class="chip ${b.Status === 'Came' ? 'ok' : b.Status === 'Did not come' ? 'bad' : late ? 'warn' : 'blue'}">${b.Status === 'Booked' ? (late ? 'Mark came or not' : b.Date === today() ? 'Today' : 'Booked') : esc(b.Status)}</span> <span class="hint">${esc(b.Advisor)}</span>`); };
     return (open.length ? `<div class="sec">Booked · ${open.length}</div><div class="list">${open.map(row).join('')}</div>` : '') + (done.length ? `<div class="sec">Marked recently</div><div class="list">${done.map(row).join('')}</div>` : '');
   }
   if (TAB === 'wa') {
